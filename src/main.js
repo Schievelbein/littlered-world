@@ -1,0 +1,23 @@
+import { run } from "./world.js";
+import { week1, week2, meadow } from "./packs.js";
+import { sounds } from "./sound.js";
+import { tricks } from "./portal.js";
+import { clouds } from "./clouds.js";
+import { flight } from "./flight.js";
+import { water } from "./water.js";
+import { weather } from "./weather.js";
+import { critters } from "./critters.js";
+import { night } from "./night.js";
+import { holidays } from "./holidays.js";
+import { intro } from "./intro.js";
+import { hoard } from "./hoard.js";
+import { animals } from "./animals.js";
+import { mouth } from "./mouth.js";
+import { squirrels } from "./squirrels.js";
+const portal = /portal=1/.test(location.search); if (portal) document.body.classList.add("portal");
+{ const cv = document.getElementById("world"); let d = null; cv.addEventListener("pointerdown", e => { d = e.isPrimary ? [e.clientX, e.clientY, performance.now()] : null; }); cv.addEventListener("pointerup", e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 12 && performance.now() - d[2] < 450 && document.body.classList.contains("portal")) parent.postMessage({ lrdTap: e.clientY / innerHeight, him: !!(window.LRW && LRW.near && LRW.near(e.clientX / innerWidth, e.clientY / innerHeight)) }, "*"); d = null; }); }
+const say = t => { document.getElementById("doing").textContent = t; }, log = t => fetch("/clientlog", { method: "POST", body: "world: " + t }).catch(() => {}), back = () => parent.postMessage("lrd-world-close", "*");
+const bar = document.getElementById("bar"), add = (t, f) => { const k = document.createElement("button"); k.textContent = t; k.onclick = f; bar.append(k); return k; };
+const acts = ["walk", "fly", "swim", "egg", "fire", "drink", "dance"].map((n, i) => add(["Walk", "Fly", "Swim", "Egg", "Burn", "Drink", "Dance"][i], () => window.LRW && LRW.start(n)));
+let c = 0; const h = [null, 12, 17.4, 0], k = add("Time: now", () => { if (!window.LRW) return; c = (c + 1) % 4; k.textContent = "Time: " + ["now", "midday", "sunset", "midnight"][c]; LRW.setHour(h[c]); }); add("Back", back).className = "back";
+const t0 = performance.now(); fetch("assets/dragon.glb").then(r => r.arrayBuffer()).then(b => run([week1, week2, meadow, clouds, flight, water, critters, weather, night, holidays, sounds, tricks, intro, hoard, animals, mouth, squirrels], b)).then(() => { document.body.dataset.ready = "1"; log("open in " + Math.round(performance.now() - t0) + " ms, whole page " + Math.round(performance.now()) + " ms"); setTimeout(() => log(JSON.stringify(LRW.speed())), 8000); setTimeout(() => log(JSON.stringify(LRW.speed())), 60000); let warned = 0; setInterval(() => { const s = LRW.speed(); if (s.fps < 27 && s.fps > 5 && s.room === 'here' && !document.hidden && Date.now() - warned > 300000) { warned = Date.now(); log('slow: ' + JSON.stringify({ ...s, act: LRW.state().act, sky: LRW.sky().kind, season: LRW.seasonIs().name })); } }, 10000); let fl = null; setInterval(() => { const f = LRW.fly(), s = LRW.speed(); if (f.t !== undefined) { fl = fl || { low: 99, sum: 0, n: 0 }; if (f.t > 3) { fl.low = Math.min(fl.low, s.fps); fl.sum += s.fps; fl.n++; } } else if (fl) { log("flight done, fps average " + Math.round(fl.sum / fl.n) + ", lowest " + fl.low + ", next in " + f.next + " s"); fl = null; } }, 1000); if (portal) setInterval(() => log(JSON.stringify({ ...LRW.speed(), act: LRW.state().act })), 1800000); }).catch(e => { say("Problem: " + e.message); log("ERROR " + e.message); });

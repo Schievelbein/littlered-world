@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LittleRed's world</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none} html,body{margin:0;height:100%;background:#0a1316;color:#f2ede2;font:16px system-ui,sans-serif;overflow:hidden}
+#s{position:relative;height:100%} #world{width:100%;height:100%;display:block;touch-action:none}
+#doing{position:absolute;left:16px;bottom:14px;background:rgba(8,15,18,.72);padding:8px 14px;border-radius:9px;font-size:20px}
+#bar{position:absolute;right:14px;bottom:14px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px} #bar button{padding:12px 18px;font:600 17px system-ui,sans-serif;border-radius:10px;border:1px solid #3a4d50;background:rgba(9,19,23,.6);color:#fff} #bar .back,body.portal #bar,body.portal #doing{display:none}
+</style>
+<div id="s"><canvas id="world"></canvas><div id="doing">Waking up...</div></div><div id="bar"></div>
+<script>window.onerror = function (m) { document.getElementById("doing").textContent = "Problem: " + m; };</script>
+<script src="demo-host.js"></script>
+<script src="dist/lrd-world.js"></script>
+</html>

@@ -1,0 +1,33 @@
+// LittleRed's world, sound pack: everything is synthesised, no files. 2026-12-27, Claude.
+// Quiet time 23:00-07:00 (real clock): only what someone presses makes a sound.
+export function sounds(W) {
+  const { acts, me, rnd } = W; let a = null, out, meter, peak = 0; const quiet = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
+  try { a = new (window.AudioContext || window.webkitAudioContext)(); out = a.createGain(); const c = a.createDynamicsCompressor(); meter = a.createAnalyser(); out.connect(c); c.connect(meter); meter.connect(a.destination); } catch (e) { return; }
+  const on = () => a.state === "running" && !(W.room === "away" && !W.pressed) && !(quiet() && !W.pressed), wake = () => { if (a.state !== "running") a.resume().catch(() => {}); }; wake(); addEventListener("pointerdown", wake);
+  const nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const env = (vol, at, dur, t) => { const g = a.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur); g.connect(out); return g; };
+  const hiss = (type, f0, f1, vol, at, dur, delay = 0, q = .7) => { if (!on()) return; const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(); s.buffer = nb; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); s.connect(f); f.connect(env(vol, at, dur, t)); s.start(t, Math.random() * 2); s.stop(t + dur + .05); };
+  const tone = (type, f0, f1, vol, at, dur, delay = 0) => { if (!on()) return; const t = a.currentTime + delay, o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(env(vol, at, dur, t)); o.start(t); o.stop(t + dur + .05); };
+  W.hiss = hiss; W.tone = tone; let drops = null; W.rainSound = v => { if (!drops) { if (v < .02 || !on()) return; const s = a.createBufferSource(), f = a.createBiquadFilter(), h = a.createBiquadFilter(); drops = a.createGain(); drops.gain.value = 0; s.buffer = nb; s.loop = true; h.type = "highpass"; h.frequency.value = 700; f.type = "lowpass"; f.frequency.value = 5200; s.connect(h); h.connect(f); f.connect(drops); drops.connect(out); s.start(); } drops.gain.setTargetAtTime(on() ? v * .13 : 0, a.currentTime, .8); }; let rush = null, far = 0; W.rush = v => { if (W.shot !== "cave") far = v; else v = Math.min(v, far); if (!rush) { if (v < .02 || !on()) return; const s = a.createBufferSource(), f = a.createBiquadFilter(), f2 = a.createBiquadFilter(), sw = a.createGain(), o = a.createOscillator(), og = a.createGain(); rush = a.createGain(); rush.gain.value = 0; s.buffer = nb; s.loop = true; f.type = f2.type = "lowpass"; f.frequency.value = 420; f2.frequency.value = 520; f.Q.value = f2.Q.value = .5; o.frequency.value = .13; og.gain.value = .25; sw.gain.value = .75; o.connect(og); og.connect(sw.gain); s.connect(f); f.connect(f2); f2.connect(sw); sw.connect(rush); rush.connect(out); s.start(); o.start(); } rush.gain.setTargetAtTime(on() ? v * .2 : 0, a.currentTime, 2.5); }; W.rushIs = () => rush ? +rush.gain.value.toFixed(3) : 0; // the waterfall is only heard when the camera is near it
+  const boing = d => { tone("sine", 700, 1500, .35, .02, .3, d); tone("triangle", 1400, 2300, .12, .02, .18, d); };
+  const growl = () => { if (!on()) return; const t = a.currentTime, f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1700, t + .25); f.frequency.linearRampToValueAtTime(500, t + .9); f.connect(env(.5, .12, .95, t)); [95, 142, 190].forEach((q, i) => { const o = a.createOscillator(), l = a.createOscillator(), g = a.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(q * 1.3, t); o.frequency.exponentialRampToValueAtTime(q * .75, t + .95); l.frequency.value = 24 + i * 5; g.gain.value = q * .1; l.connect(g); g.connect(o.frequency); o.connect(f); [o, l].forEach(n => { n.start(t); n.stop(t + 1); }); }); };
+  const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 5, 9, 12, 9, 7, 4, 2, 0], note = n => 392 * Math.pow(2, n / 12);
+
+  // each trick: what is heard, and when (seconds after he starts it)
+  const cue = (n, list) => { const act = acts[n], run = act.run; act.run = (dt, t, s, time) => { s.heard = s.heard || 0; while (s.heard < list.length && t >= list[s.heard][0]) list[s.heard++][1](); run && run(dt, t, s, time); }; };
+  cue("egg", [.95, 1.95, 2.95, 4.55, 6.35, 7.35, 8.35, 9.95].map(t => [t, () => boing(0)]));
+  cue("fire", [[.6, growl], [1.45, () => { hiss("bandpass", 420, 1500, .9, .12, 1.8); hiss("lowpass", 260, 500, .6, .1, 1.7); }], [2.2, () => { for (let i = 0; i < 46; i++) hiss("bandpass", rnd(1200, 3800), 900, rnd(.08, .3), .004, rnd(.03, .09), i * .12 + rnd(0, .1), 2); }]]);
+  cue("drink", [1.3, 1.9, 2.5, 3.1, 3.7, 4.3].map(t => [t, () => { tone("sine", 260, 620, .4, .02, .16); hiss("bandpass", 1300, 2600, .16, .02, .2, .05); }]));
+  cue("dance", Array.from({ length: 34 }, (_, i) => [i * .26, () => { const n = note(TUNE[i % 16]); if (i % 4 !== 3) { tone("triangle", n, n, .34, .012, .34); tone("square", n * 2, n * 2, .045, .01, .16); } if (i % 4 === 0) tone("sine", 210, 85, .6, .008, .2); if (i % 4 === 2) hiss("highpass", 3800, 5200, .16, .004, .09); }]));
+
+  let step = 0, next = 4, breath = 0;
+  W.ticks.push((dt, time) => {
+    out.gain.value = W.calm && !W.pressed ? .4 : 1; // softer while he is the portal's background
+    const k = Math.floor(time * 6 / Math.PI); if (k !== step) { step = k; if (me.walk > .5) { tone("sine", 190, 90, .3, .006, .13); hiss("lowpass", 900, 400, .12, .006, .09); } }
+    if ((next -= dt) < 0) { const dark = W.lum() < .5; next = dark ? rnd(2.5, 6) : rnd(4, 10); // birds by day, crickets by night, now and then a small wave
+      if (Math.random() < .4) hiss("lowpass", 380, 750, .13, 1.1, 2.8); else if (W.gloom > .4) { } else if (dark) for (let i = 0; i < 6; i++) tone("sine", 4300, 4200, .035, .01, .05, i * .075); else { const f = rnd(2100, 3000); for (let i = 0; i < 2 + Math.random() * 3 | 0; i++) tone("sine", f * rnd(.95, 1.15), f * rnd(1.15, 1.35), .06, .015, .11, i * .15); } }
+    if (W.doing() === "sleep" && me.sink > .5 && (breath -= dt) < 0) { breath = 4.6; hiss("bandpass", 240, 420, .4, .9, 1.5); hiss("bandpass", 520, 260, .22, .5, 1.7, 2); }
+  });
+  const buf = new Float32Array(meter.fftSize); setInterval(() => { meter.getFloatTimeDomainData(buf); for (const v of buf) peak = Math.max(peak, Math.abs(v)); }, 200);
+  W.sound = () => ({ audio: a.state, peak: +peak.toFixed(2) });
+}

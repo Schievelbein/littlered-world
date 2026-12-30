@@ -1,0 +1,15 @@
+{
+  "name": "littlered-world",
+  "version": "1.0.0",
+  "description": "A small dragon who lives his own life in a 3D valley, as a living background for a touch screen",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --legal-comments=eof --outfile=dist/lrd-world.js",
+    "start": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.188.0"
+  }
+}
