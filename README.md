@@ -1,5 +1,9 @@
 # LittleRed's World
 
+### ▶ [Try it in your browser](https://schievelbein.github.io/littlered-world/)
+
+It opens with one click. Best on a computer or tablet; the first load takes a few seconds.
+
 A small dragon who lives his own life in a 3D valley, made as a living background for a touch screen. He walks, swims, flies, burns the odd bush, collects treasure, chases thieves and sleeps in his cave at night. Your icons and gauges float on top.
 
 ![The valley with the demo screen around it](docs/screenshot-valley.jpg)
@@ -8,12 +12,12 @@ It runs in a normal web browser, with no game engine and no downloads at run tim
 
 **The code was written by Claude (Anthropic's AI model), working in conversation with the owner of a home tablet.** How that went, and what we learned, is in [docs/HOW-IT-WAS-MADE.md](docs/HOW-IT-WAS-MADE.md).
 
-## Try it
+## Run it yourself
 
 You need [Python](https://www.python.org/) or any other simple web server. Opening `index.html` directly from disk does not work, because browsers block loading the model that way.
 
 ```
-git clone <this repository>
+git clone https://github.com/Schievelbein/littlered-world.git
 cd littlered-world
 python3 -m http.server 8000
 ```
